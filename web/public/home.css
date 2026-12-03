@@ -604,3 +604,7 @@ button:focus-visible, a:focus-visible {
 }
 
 .hero-feature .highlight-card:hover { border-color: #b8966a; }
+
+@media (max-width: 490px) {
+  .top-bar nav[aria-label="演示导航"] > a:first-child { display: none; }
+}

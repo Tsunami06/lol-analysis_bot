@@ -111,9 +111,9 @@ function renderMatches(matches, scope, catalog) {
 
 async function loadHighlights() {
   try {
-    const { matches, startedAt, lastNight } = await getJson('/api/highlights');
+    const { matches, startedAt, lastNight, sample } = await getJson('/api/highlights');
     if (!matches.length) return;
-    const title = lastNight ? '昨晚精选' : '开黑精选';
+    const title = sample ? '演示精选' : lastNight ? '昨晚精选' : '开黑精选';
     const date = new Intl.DateTimeFormat('zh-CN', {
       timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric',
     }).format(startedAt);

@@ -6,7 +6,7 @@ import pg from 'pg';
 import worker, { hashPassword, parseRiotId } from '../dist/server/index.js';
 import { postgresStore } from './db.mjs';
 
-const { DATABASE_URL, ADMIN_PASSWORD, AUTH_SECRET, RIFT_ADMIN_RIOT_ID, MATCH_SYNC_TOKEN } = process.env;
+const { DATABASE_URL, ADMIN_PASSWORD, AUTH_SECRET, RIFT_ADMIN_RIOT_ID, MATCH_SYNC_TOKEN, RIFT_DEMO_KEY } = process.env;
 const origin = process.env.PUBLIC_ORIGIN ||
   (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '');
 const publicUrl = new URL(origin || 'http://invalid');
@@ -29,6 +29,7 @@ const env = {
   RIFT_SESSION_KEY: createHash('sha256').update(AUTH_SECRET + ':' + ADMIN_PASSWORD).digest('hex'),
   RIFT_ADMIN_RIOT_ID,
   MATCH_SYNC_TOKEN,
+  RIFT_DEMO_KEY,
   PUBLIC_ORIGIN: origin,
 };
 

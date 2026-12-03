@@ -77,8 +77,10 @@ async function importSnapshot(req, env) {
 
 export default {
   async fetch(req, env) {
-    const { pathname, searchParams } = new URL(req.url);
+    const url = new URL(req.url);
+    const { pathname, searchParams } = url;
     try {
+      if (pathname.startsWith('/demo/')) return demoResponse(req, env, url);
       if (pathname === '/api/sync') return await upload(req, env);
       if (pathname === '/api/import') return await importFromAdmin(req, env);
       if (pathname === '/api/import/replay') return await uploadReplay(req, env);

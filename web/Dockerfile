@@ -5,6 +5,7 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY build.mjs ./
 COPY worker ./worker
 COPY public ./public
+COPY demo ./demo
 COPY server ./server
 RUN npm run build
 ENV NODE_ENV=production

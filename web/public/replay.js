@@ -296,6 +296,11 @@ export function renderReplay(match, catalog) {
       const url = new URL(location.href);
       url.searchParams.set('clip', clip.id);
       history.replaceState(null, '', url);
+      for (const link of document.querySelectorAll('a[data-demo-view]')) {
+        const target = new URL(link.href);
+        target.searchParams.set('clip', clip.id);
+        link.href = target;
+      }
     }
   }
 
