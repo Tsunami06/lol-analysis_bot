@@ -12,7 +12,7 @@ const origin = process.env.PUBLIC_ORIGIN ||
 const publicUrl = URL.parse(origin);
 const settings = {
   DATABASE_URL: Boolean(DATABASE_URL),
-  ADMIN_PASSWORD: (ADMIN_PASSWORD?.length ?? 0) >= 16,
+  ADMIN_PASSWORD: (ADMIN_PASSWORD?.length ?? 0) >= 8,
   AUTH_SECRET: (AUTH_SECRET?.length ?? 0) >= 32,
   RIFT_ADMIN_RIOT_ID: Boolean(parseRiotId(RIFT_ADMIN_RIOT_ID)),
   PUBLIC_ORIGIN: publicUrl?.origin === origin &&
