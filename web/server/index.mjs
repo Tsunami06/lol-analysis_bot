@@ -9,11 +9,18 @@ import { postgresStore } from './db.mjs';
 const { DATABASE_URL, ADMIN_PASSWORD, AUTH_SECRET, RIFT_ADMIN_RIOT_ID, MATCH_SYNC_TOKEN, RIFT_DEMO_KEY } = process.env;
 const origin = process.env.PUBLIC_ORIGIN ||
   (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '');
-const publicUrl = new URL(origin || 'http://invalid');
-if (!DATABASE_URL || !ADMIN_PASSWORD || ADMIN_PASSWORD.length < 16 || !AUTH_SECRET ||
-    AUTH_SECRET.length < 32 || !parseRiotId(RIFT_ADMIN_RIOT_ID) || publicUrl.origin !== origin ||
-    (process.env.NODE_ENV === 'production' && publicUrl.protocol !== 'https:')) {
-  throw new Error('Missing or invalid Railway app configuration.');
+const publicUrl = URL.parse(origin);
+const settings = {
+  DATABASE_URL: Boolean(DATABASE_URL),
+  ADMIN_PASSWORD: (ADMIN_PASSWORD?.length ?? 0) >= 16,
+  AUTH_SECRET: (AUTH_SECRET?.length ?? 0) >= 32,
+  RIFT_ADMIN_RIOT_ID: Boolean(parseRiotId(RIFT_ADMIN_RIOT_ID)),
+  PUBLIC_ORIGIN: publicUrl?.origin === origin &&
+    (process.env.NODE_ENV !== 'production' || publicUrl.protocol === 'https:'),
+};
+const invalidSettings = Object.keys(settings).filter(name => !settings[name]);
+if (invalidSettings.length) {
+  throw new Error('Missing or invalid Railway app configuration: ' + invalidSettings.join(', '));
 }
 
 pg.types.setTypeParser(20, Number);
