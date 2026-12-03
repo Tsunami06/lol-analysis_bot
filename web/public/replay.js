@@ -67,8 +67,9 @@ export function renderReplay(match, catalog) {
   const noteStatus = element('replay-note-status');
   const quote = element('replay-quote');
   const requested = new URLSearchParams(location.search).get('clip');
-  const map = replayMap({
-    viewport: element('map-viewport'), world: element('map-world'), markers: element('map-markers'),
+  const viewport = element('map-viewport');
+  const fallbackMap = replayMap({
+    viewport, world: element('map-world'), markers: element('map-markers'),
     choose: choosePlayers, portrait, playerLabel: label,
   });
   element('map-world').querySelector('img').src = '/media/canyon-night.webp';
@@ -78,6 +79,22 @@ export function renderReplay(match, catalog) {
   let eventIndex;
   let currentStep;
   let notePending = false;
+  let scene;
+  viewport.closest('.replay').classList.add('replay-interactive');
+  void import('/replay-scene.js').then(({ createReplayScene }) => {
+    try {
+      scene = createReplayScene({
+        viewport, events, choose: choosePlayers, portrait, playerLabel: label,
+        onFallback() {
+          scene = undefined;
+          updateMap();
+        },
+      });
+      updateMap();
+    } catch (error) {
+      console.warn('无法启用三维地图', error);
+    }
+  }).catch(error => console.warn('无法加载三维地图', error));
 
   function portrait(player) {
     const fallback = catalog[player.champion]?.name?.slice(0, 1) ?? String(player.champion);
@@ -165,7 +182,7 @@ export function renderReplay(match, catalog) {
     summary.replaceChildren(...(rows.length ? rows.map(row => row.item) : [node('p', '这段之后暂无可展示的事件或经济快照。')]));
   }
 
-  function updateMap() {
+  function updateMap(reframe = false) {
     const event = currentStep === 'event' ? events[eventIndex] : null;
     const frame = currentStep === 'before' ? byTime.get(clip.before) :
       event ? frames.findLast(f => f.time < event.time && f.positions.length) : null;
@@ -175,8 +192,10 @@ export function renderReplay(match, catalog) {
       : currentStep === 'after' ? '后续按事件发生时间和经济采样时间排列' : '这段时间暂无站位快照';
     element('replay-local').setAttribute('aria-pressed', String(local));
     element('replay-full').setAttribute('aria-pressed', String(!local));
-    map({ positions, event, local, active: byId, focused: highlighted,
-      eventLabel: event ? clock(event.time) + ' ' + eventTitle(event) : '' });
+    const view = { positions, event, local, reframe, active: byId, focused: highlighted,
+      eventLabel: event ? clock(event.time) + ' ' + eventTitle(event) : '' };
+    if (scene) scene.update(view);
+    else fallbackMap(view);
   }
 
   function selectStep(step, index, focusTab = false) {
@@ -218,7 +237,7 @@ export function renderReplay(match, catalog) {
       button.setAttribute('aria-pressed', String(selected));
       if (selected && focusTab) button.focus({ preventScroll: true });
     }
-    updateMap();
+    updateMap(true);
     element('replay-announcement').textContent = meta.textContent + '，' + title.textContent;
   }
 
@@ -307,8 +326,8 @@ export function renderReplay(match, catalog) {
   element('replay-clips').replaceChildren(...clipButtons);
   element('replay-previous').addEventListener('click', () => selectClip(clips[clips.indexOf(clip) - 1]));
   element('replay-next').addEventListener('click', () => selectClip(clips[clips.indexOf(clip) + 1]));
-  element('replay-local').addEventListener('click', () => { local = true; updateMap(); });
-  element('replay-full').addEventListener('click', () => { local = false; updateMap(); });
+  element('replay-local').addEventListener('click', () => { local = true; updateMap(true); });
+  element('replay-full').addEventListener('click', () => { local = false; updateMap(true); });
   noteEditor.hidden = !replay.canAnnotate;
   noteForm.addEventListener('submit', event => { event.preventDefault(); void saveNote(); });
   element('replay-note-clear').addEventListener('click', () => saveNote(true));
