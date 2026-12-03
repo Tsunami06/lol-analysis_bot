@@ -401,26 +401,30 @@
   color: #e1c196;
   font-size: .78rem;
 }
-.scene-compass {
-  position: absolute;
-  inset: .7rem auto auto .7rem;
-  display: flex;
-  gap: .34rem;
-  align-items: center;
-  border: 1px solid #7d9aa752;
-  border-radius: .24rem;
-  background: #11222aab;
-  color: #d8ebed;
-  padding: .18rem .36rem;
-  font-size: .68rem;
-  pointer-events: none;
+.scene-modes {
+  inset: .65rem auto auto .65rem;
+  border-color: #ad91667d;
+  background: #121c22ef;
 }
-.scene-compass-cross { color: #f2ce8b; font-size: .84rem; }
+.replay .scene-modes button.scene-control { min-height: 35px; padding-inline: .65rem; }
+.replay .scene-modes button.scene-control[aria-pressed="true"] {
+  background: #342b20;
+  color: #f9d79d;
+}
+.replay-scene[data-view="artwork"] .scene-controls {
+  border-color: #a68a607d;
+}
+.replay-scene[data-view="artwork"] .scene-landmark {
+  border-color: #c3a47466;
+  background: #131a1eea;
+}
 .replay-interactive .map-caption { color: #dbd0c0; }
 @media (max-width: 620px) {
-  .replay-interactive .map-3d-active { aspect-ratio: 1.16; }
+  .replay-interactive .map-3d-active { aspect-ratio: 1.34; }
   .replay button.scene-hero { width: 36px; height: 36px; min-height: 36px; }
   .scene-hero .replay-portrait { width: 30px; }
   .scene-controls { inset: auto .45rem .45rem auto; }
+  .scene-modes { inset: .45rem auto auto .45rem; }
   .replay button.scene-control { min-height: 43px; min-width: 39px; }
+  .replay .scene-modes button.scene-control { min-height: 38px; }
 }

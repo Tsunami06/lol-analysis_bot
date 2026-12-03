@@ -81,9 +81,9 @@ export function renderReplay(match, catalog) {
   let notePending = false;
   let scene;
   viewport.closest('.replay').classList.add('replay-interactive');
-  void import('/replay-scene.js').then(({ createReplayScene }) => {
+  void import('/replay-scene.js').then(async ({ createReplayScene }) => {
     try {
-      scene = createReplayScene({
+      scene = await createReplayScene({
         viewport, events, choose: choosePlayers, portrait, playerLabel: label,
         onFallback() {
           scene = undefined;

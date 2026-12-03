@@ -1,14 +1,17 @@
 import * as THREE from '/vendor/three.module.min.js';
 import { terrain, worldPosition } from '/replay-terrain.js';
+import { project as artworkProjection } from '/replay-map.js';
 
 const clamp = THREE.MathUtils.clamp;
 const lerp = THREE.MathUtils.lerp;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const minScale = .84;
-const maxScale = 6;
-const cameraOffset = new THREE.Vector3(72, 171, 186);
-const corners = [-75, 75].flatMap(x => [-75, 75].flatMap(z =>
+const artworkSize = { width: 167.2, height: 94.1 };
+const artworkBounds = { left: -53.2, right: 82.6, top: -40.1, bottom: 33.8 };
+const mapCorners = [-75, 75].flatMap(x => [-75, 75].flatMap(z =>
   [-7, 6].map(y => new THREE.Vector3(x, y, z))));
+const artworkCorners = [artworkBounds.left, artworkBounds.right].flatMap(x =>
+  [artworkBounds.top, artworkBounds.bottom].map(z => new THREE.Vector3(x, 0, z)));
 const kinds = {
   baron: '大龙坑', kill: '击杀落点', tower: '防御塔', nexusTower: '门牙塔',
   inhibitor: '召唤水晶', dragon: '小龙坑',
@@ -21,19 +24,52 @@ function create(tag, className, text) {
   return node;
 }
 
-export function createReplayScene({ viewport, events, choose, portrait, playerLabel, onFallback }) {
+function artworkMode(texture) {
+  const { width, height } = artworkSize;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a1218);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, height),
+    new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }));
+  plane.rotation.x = -Math.PI / 2;
+  scene.add(plane);
+  return {
+    id: 'artwork', scene, corners: artworkCorners, maxScale: 4.2,
+    center: { x: (artworkBounds.left + artworkBounds.right) / 2,
+      z: (artworkBounds.top + artworkBounds.bottom) / 2 },
+    offset: new THREE.Vector3(0, 240, 0),
+    up: new THREE.Vector3(0, 0, -1),
+    bounds: artworkBounds,
+    point(position, offset) {
+      const [x, y] = artworkProjection(position);
+      return new THREE.Vector3((x - .5) * width, offset, (y - .5) * height);
+    },
+  };
+}
+
+export async function createReplayScene({ viewport, events, choose, portrait, playerLabel, onFallback }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
   renderer.domElement.setAttribute('aria-hidden', 'true');
-  const scene = terrain(events);
+  const texture = await new THREE.TextureLoader().loadAsync('/media/canyon-night.webp').catch(() => null);
+  const artwork = texture ? artworkMode(texture) : null;
+  const model = {
+    id: 'terrain', corners: mapCorners, maxScale: 6, center: { x: 0, z: 0 },
+    up: new THREE.Vector3(0, 1, 0), offset: new THREE.Vector3(72, 171, 186),
+    bounds: { left: -76, right: 76, top: -76, bottom: 76 },
+    point: worldPosition,
+    scene: artwork ? null : terrain(events),
+  };
+  let mode = artwork ?? model;
   const camera = new THREE.OrthographicCamera(-90, 90, 90, -90, 1, 620);
   const surface = create('div', 'replay-scene');
   surface.dataset.map = 'interactive';
+  surface.dataset.view = mode.id;
   surface.tabIndex = 0;
-  surface.setAttribute('aria-label', '三维战术地图，支持拖拽、滚轮和方向键');
+  surface.setAttribute('aria-label', '战术地图，支持拖拽、滚轮和方向键');
   const overlay = create('div', 'scene-overlay');
   const locations = create('div', 'scene-landmarks');
   const heroes = create('div', 'scene-heroes');
@@ -45,9 +81,6 @@ export function createReplayScene({ viewport, events, choose, portrait, playerLa
   overlay.append(locations, heroes, pin);
   surface.append(renderer.domElement, overlay);
 
-  const heading = create('div', 'scene-compass');
-  heading.append(create('span', 'scene-compass-cross', '✦'), create('span', '', '北'));
-  heading.setAttribute('aria-hidden', 'true');
   const controls = create('div', 'scene-controls');
   const scaleReadout = create('output', 'scene-scale', '1×');
   scaleReadout.setAttribute('aria-label', '缩放倍率');
@@ -61,9 +94,22 @@ export function createReplayScene({ viewport, events, choose, portrait, playerLa
   }
   const minus = control('−', '缩小地图', () => animate(state.x, state.z, state.scale / 1.3));
   const plus = control('+', '放大地图', () => animate(state.x, state.z, state.scale * 1.3));
-  const reset = control('全图', '重置到全图', () => animate(0, 0, 1));
+  const reset = control('全图', '重置到全图', resetView);
   controls.append(minus, scaleReadout, plus, reset);
-  surface.append(heading, controls);
+  surface.append(controls);
+  const modeButtons = new Map();
+  if (artwork) {
+    const modes = create('div', 'scene-controls scene-modes');
+    modes.setAttribute('role', 'group');
+    modes.setAttribute('aria-label', '地图视图');
+    for (const [option, label] of [[artwork, '首页图'], [model, '3D 地形']]) {
+      const button = control(label, label, () => selectMode(option));
+      button.setAttribute('aria-pressed', String(option === mode));
+      modeButtons.set(option.id, button);
+      modes.append(button);
+    }
+    surface.append(modes);
+  }
   viewport.append(surface);
   viewport.classList.add('map-3d-active');
 
@@ -76,10 +122,10 @@ export function createReplayScene({ viewport, events, choose, portrait, playerLa
     const node = create('span', 'scene-landmark', text);
     node.dataset.side = role;
     locations.append(node);
-    return { node, point: worldPosition(position, 1.25) };
+    return { node, position, point: mode.point(position, 1.25) };
   });
 
-  const state = { x: 0, z: 0, scale: 1 };
+  const state = { ...mode.center, scale: 1 };
   let viewportWidth = 0;
   let viewportHeight = 0;
   let fitZoom = 1;
@@ -107,11 +153,12 @@ export function createReplayScene({ viewport, events, choose, portrait, playerLa
   focusRing.rotation.x = -Math.PI / 2;
   focusRing.renderOrder = 3;
   focusRing.visible = false;
-  scene.add(focusRing);
+  mode.scene.add(focusRing);
 
   function setCamera(x, z, zoom) {
     focusTarget.set(x, 0, z);
-    camera.position.copy(focusTarget).add(cameraOffset);
+    camera.up.copy(mode.up);
+    camera.position.copy(focusTarget).add(mode.offset);
     camera.zoom = zoom;
     camera.lookAt(focusTarget);
     camera.updateProjectionMatrix();
@@ -122,33 +169,34 @@ export function createReplayScene({ viewport, events, choose, portrait, playerLa
     setCamera(state.x, state.z, fitZoom * state.scale);
   }
 
-  function resize() {
+  function resize(force = false) {
     const width = viewport.clientWidth;
     const height = viewport.clientHeight;
-    if (!(width > 0 && height > 0) || (width === viewportWidth && height === viewportHeight)) return;
+    if (!(width > 0 && height > 0) || (!force && width === viewportWidth && height === viewportHeight)) return;
     viewportWidth = width;
     viewportHeight = height;
     const aspect = width / height;
     camera.left = -90 * aspect;
     camera.right = 90 * aspect;
-    setCamera(0, 0, 1);
+    setCamera(mode.center.x, mode.center.z, 1);
     let horizontal = 0;
     let vertical = 0;
-    for (const point of corners) {
+    for (const point of mode.corners) {
       temp.copy(point).project(camera);
       horizontal = Math.max(horizontal, Math.abs(temp.x));
       vertical = Math.max(vertical, Math.abs(temp.y));
     }
-    fitZoom = Math.min(.89 / horizontal, .88 / vertical);
+    const margin = mode === artwork ? .95 : .88;
+    fitZoom = Math.min(margin / horizontal, margin / vertical);
     renderer.setSize(width, height);
     invalidate();
   }
 
   function bound(x, z, scale) {
-    const limit = 76 + Math.max(0, scale - 1) * 2.4;
-    state.x = clamp(x, -limit, limit);
-    state.z = clamp(z, -limit, limit);
-    state.scale = clamp(scale, minScale, maxScale);
+    const bleed = Math.max(0, scale - 1) * 2.4;
+    state.x = clamp(x, mode.bounds.left - bleed, mode.bounds.right + bleed);
+    state.z = clamp(z, mode.bounds.top - bleed, mode.bounds.bottom + bleed);
+    state.scale = clamp(scale, minScale, mode.maxScale);
   }
 
   function onPlane(point) {
@@ -174,12 +222,32 @@ export function createReplayScene({ viewport, events, choose, portrait, playerLa
     flight = undefined;
   }
 
+  function resetView() {
+    animate(mode.center.x, mode.center.z, 1);
+  }
+
+  function selectMode(next) {
+    if (next === mode) return;
+    stop();
+    if (!next.scene) next.scene = terrain(events);
+    mode = next;
+    surface.dataset.view = mode.id;
+    mode.scene.add(focusRing);
+    for (const [id, button] of modeButtons) button.setAttribute('aria-pressed', String(id === mode.id));
+    for (const label of labels) label.point = mode.point(label.position, 1.25);
+    if (view) updatePositions(view);
+    const scale = state.scale;
+    const center = scale > 1.16 && eventPoint ? eventPoint : mode.center;
+    bound(center.x, center.z, scale);
+    resize(true);
+  }
+
   function animate(x, z, scale) {
     if (reducedMotion.matches) {
       stop();
       bound(x, z, scale);
     } else {
-      flight = { began: performance.now(), from: { ...state }, to: { x, z, scale: clamp(scale, minScale, maxScale) } };
+      flight = { began: performance.now(), from: { ...state }, to: { x, z, scale: clamp(scale, minScale, mode.maxScale) } };
     }
     invalidate();
   }
@@ -277,8 +345,8 @@ export function createReplayScene({ viewport, events, choose, portrait, playerLa
     drawHeroes();
     scaleReadout.value = state.scale.toFixed(1).replace(/\.0$/, '') + '×';
     minus.disabled = state.scale <= minScale;
-    plus.disabled = state.scale >= maxScale;
-    renderer.render(scene, camera);
+    plus.disabled = state.scale >= mode.maxScale;
+    renderer.render(mode.scene, camera);
   }
 
   function pointer(event) {
@@ -352,14 +420,14 @@ export function createReplayScene({ viewport, events, choose, portrait, playerLa
     } else if (event.key === '-') {
       changeAt(state.scale / 1.28, center);
     } else if (event.key === 'Home') {
-      animate(0, 0, 1);
+      resetView();
     } else {
       return;
     }
     event.preventDefault();
   });
 
-  const observer = new ResizeObserver(resize);
+  const observer = new ResizeObserver(() => resize());
   observer.observe(viewport);
   resize();
 
@@ -368,10 +436,13 @@ export function createReplayScene({ viewport, events, choose, portrait, playerLa
     disposed = true;
     observer.disconnect();
     if (frame) cancelAnimationFrame(frame);
-    scene.traverse(object => {
-      object.geometry?.dispose();
-      object.material?.dispose();
-    });
+    for (const mapScene of [artwork?.scene, model.scene]) {
+      mapScene?.traverse(object => {
+        object.geometry?.dispose();
+        object.material?.dispose();
+      });
+    }
+    texture?.dispose();
     renderer.dispose();
     viewport.classList.remove('map-3d-active');
     surface.remove();
@@ -382,33 +453,41 @@ export function createReplayScene({ viewport, events, choose, portrait, playerLa
     onFallback();
   }, { once: true });
 
+  function updatePositions(next) {
+    snapshot = next.positions.filter(position => next.active.has(position.id))
+      .map(position => ({ id: position.id, point: mode.point(position, 2.1) }));
+    eventPoint = next.event?.position ? mode.point(next.event.position, 1.12) : undefined;
+    pin.hidden = !eventPoint;
+    focusRing.visible = Boolean(eventPoint);
+    if (eventPoint) {
+      pin.dataset.kind = next.event.kind;
+      pinIcon.textContent = next.event.kind === 'kill' ? '×' :
+        ['tower','nexusTower','inhibitor'].includes(next.event.kind) ? '▥' : '◆';
+      pinText.textContent = kinds[next.event.kind] ?? '资源落点';
+      pin.title = next.eventLabel;
+      focusRing.position.copy(eventPoint).add(new THREE.Vector3(0, -.9, 0));
+      focusRing.material.color.setHex(next.event.kind === 'kill' ? 0xff8676 : 0xffc078);
+    }
+  }
+
   return {
     update(next) {
       view = next;
-      snapshot = next.positions.filter(position => next.active.has(position.id))
-        .map(position => ({ id: position.id, point: worldPosition(position, 2.1) }));
-      eventPoint = next.event?.position ? worldPosition(next.event.position, 1.12) : undefined;
-      pin.hidden = !eventPoint;
-      focusRing.visible = Boolean(eventPoint);
-      if (eventPoint) {
-        pin.dataset.kind = next.event.kind;
-        pinIcon.textContent = next.event.kind === 'kill' ? '×' :
-          ['tower','nexusTower','inhibitor'].includes(next.event.kind) ? '▥' : '◆';
-        pinText.textContent = kinds[next.event.kind] ?? '资源落点';
-        pin.title = next.eventLabel;
-        focusRing.position.copy(eventPoint).add(new THREE.Vector3(0, -.9, 0));
-        focusRing.material.color.setHex(next.event.kind === 'kill' ? 0xff8676 : 0xffc078);
-      }
+      updatePositions(next);
       if (next.reframe || lastEvent !== next.event || localView !== next.local) {
         const initial = localView === undefined;
         lastEvent = next.event;
         localView = next.local;
         if (next.local && eventPoint) {
-          const zoom = next.event.kind === 'baron' || next.event.kind === 'dragon' ? 1.65 : 2.1;
-          if (initial) bound(eventPoint.x * .77, eventPoint.z * .77, zoom);
-          else animate(eventPoint.x, eventPoint.z, zoom);
+          if (initial && mode === artwork) {
+            bound(lerp(mode.center.x, eventPoint.x, .16), lerp(mode.center.z, eventPoint.z, .16), 1.06);
+          } else {
+            const zoom = next.event.kind === 'baron' || next.event.kind === 'dragon' ? 1.65 : 2.1;
+            if (initial) bound(eventPoint.x * .77, eventPoint.z * .77, zoom);
+            else animate(eventPoint.x, eventPoint.z, zoom);
+          }
         } else if (!initial) {
-          animate(0, 0, 1);
+          resetView();
         }
       }
       invalidate();
