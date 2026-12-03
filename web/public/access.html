@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>访问管理 · Rift Ledger</title>
+  <link rel="stylesheet" href="/home.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/access.js"></script>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="frame top-bar-inner">
+      <a class="wordmark" href="/" aria-label="Rift Ledger 首页">Rift Ledger</a>
+      <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/history">玩家战绩</a>
+        <a href="/party">开黑统计</a>
+        <!-- account-menu -->
+      </nav>
+    </div>
+  </header>
+  <main class="inner-layout">
+    <h1>访问管理</h1>
+    <p class="access-intro">添加游戏 ID 后会生成访客的登录密码。</p>
+    <form class="access-form" id="visitor-form" method="post" action="/api/visitors">
+      <label class="access-field" for="visitor-riot">
+        <span>游戏 ID</span>
+        <input id="visitor-riot" name="riotId" placeholder="游戏名#编号" autocomplete="off"
+               spellcheck="false" autocapitalize="none" maxlength="80" required>
+      </label>
+      <button class="access-submit" type="submit">添加访客</button>
+    </form>
+    <p class="access-status" id="visitor-status" role="status">正在读取访客名单…</p>
+    <p id="visitor-password" class="access-status" hidden></p>
+    <div class="table-scroll">
+      <table id="visitors" hidden>
+        <thead><tr><th scope="col">游戏 ID</th><th scope="col">操作</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

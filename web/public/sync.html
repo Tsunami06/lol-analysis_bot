@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>战绩同步 · Rift Ledger</title>
+  <link rel="stylesheet" href="/home.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/sync.js"></script>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="frame top-bar-inner">
+      <a class="wordmark" href="/" aria-label="Rift Ledger 首页">Rift Ledger</a>
+      <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/history">玩家战绩</a>
+        <a href="/party">开黑统计</a>
+        <!-- account-menu -->
+      </nav>
+    </div>
+  </header>
+  <main class="inner-layout">
+    <h1>战绩同步</h1>
+    <p class="access-intro">保持英雄联盟客户端已登录、同步助手正在运行。每次读取玩家配置中每人最近 20 局。</p>
+    <button class="access-submit" id="start-sync" type="button">开始上传</button>
+    <p class="access-status" id="sync-status" role="status"></p>
+    <div class="table-scroll">
+      <table id="sync-results" hidden>
+        <thead><tr><th scope="col">玩家</th><th scope="col">已读取</th><th scope="col">状态</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <details class="access-intro">
+      <summary>首次设置同步助手</summary>
+      <ol>
+        <li><a href="/rift-sync.mjs" download>下载 Windows 同步助手</a>，放进 <code>lol-analysis_bot</code> 项目根目录。</li>
+        <li>配置 <code>config/players.json</code>，登录同一大区的客户端。</li>
+        <li>在项目目录运行 <code>node .\rift-sync.mjs cn-zaun</code>，保持窗口开启。</li>
+      </ol>
+      <p>请在同一台电脑的 Chrome 标签页打开同步页面。首次连接时，按浏览器提示允许本机访问。</p>
+    </details>
+  </main>
+</body>
+</html>

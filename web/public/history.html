@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>玩家战绩 · Rift Ledger</title>
+  <link rel="stylesheet" href="/home.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="frame top-bar-inner">
+      <a class="wordmark" href="/" aria-label="Rift Ledger 首页">Rift Ledger</a>
+      <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/history" aria-current="page">玩家战绩</a>
+        <a href="/party">开黑统计</a>
+        <!-- account-menu -->
+      </nav>
+    </div>
+  </header>
+  <main class="inner-layout">
+    <h1>玩家战绩</h1>
+    <label for="player">玩家</label>
+    <select id="player" disabled></select>
+    <p id="status" role="status"></p>
+    <div class="table-scroll">
+      <table hidden>
+        <thead>
+          <tr><th>开局时间与详情</th><th>队列</th><th>英雄</th><th>结果</th><th>KDA</th><th>时长</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <nav class="pager" id="history-pagination" aria-label="战绩分页" hidden>
+      <button type="button" id="previous">上一页</button>
+      <span id="page"></span>
+      <button type="button" id="next">下一页</button>
+    </nav>
+  </main>
+</body>
+</html>

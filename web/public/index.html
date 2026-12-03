@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1217">
+  <meta name="description" content="Rift Ledger 峡谷战绩簿。查看开黑战报、个人战绩与共同对局。">
+  <title>Rift Ledger · 峡谷战绩簿</title>
+  <link rel="stylesheet" href="/home.css">
+  <script type="module" src="/home.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#hero">跳到战报</a>
+  <header class="top-bar">
+    <div class="frame top-bar-inner">
+      <a class="wordmark" href="/" aria-label="Rift Ledger 首页">Rift Ledger</a>
+      <nav aria-label="主导航">
+        <a href="/" aria-current="page">首页</a>
+        <a href="/history">玩家战绩</a>
+        <a href="/party">开黑统计</a>
+        <!-- account-menu -->
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="hero" data-state="loading" aria-labelledby="outcome">
+      <div class="stage" id="stage" aria-hidden="true">
+        <div class="scene" id="scene">
+          <img class="scene-art" src="/media/canyon-night.webp" alt="" width="1672" height="941" fetchpriority="high">
+          <span class="nexus nexus-blue" id="nexus-blue"><span class="nexus-pulse"></span></span>
+          <span class="nexus nexus-red" id="nexus-red"><span class="nexus-pulse"></span></span>
+        </div>
+      </div>
+
+      <div class="frame hero-inner">
+        <div class="report">
+          <p class="report-label" id="report-label">峡谷战绩簿</p>
+          <h1 id="outcome">峡谷夜战</h1>
+          <p class="report-meta" id="report-meta" hidden>
+            <span id="mode"></span>
+            <span id="duration"></span>
+            <span class="side-text" id="side-text" hidden></span>
+          </p>
+          <p class="status-copy" id="status-copy" role="status">正在读取战绩…</p>
+          <ul class="players" id="players" aria-label="本场成员" hidden></ul>
+          <p class="more-players" id="more-players" hidden></p>
+          <a class="detail-link" id="open-detail" href="/history" hidden>查看对局详情</a>
+          <a class="detail-link" id="open-history" href="/history" hidden>查看玩家战绩</a>
+          <button class="detail-link" id="retry" type="button" hidden>重新读取</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="recent" id="recent" aria-labelledby="recent-title" hidden>
+      <div class="frame recent-inner">
+        <div class="recent-heading">
+          <h2 id="recent-title">最近对局</h2>
+        </div>
+        <div class="match-list" id="match-list" aria-label="选择对局"></div>
+      </div>
+    </section>
+
+    <p id="match-announcement" class="visually-hidden" role="status"></p>
+  </main>
+
+  <template id="player-row">
+    <li class="player">
+      <span class="portrait" aria-hidden="true">
+        <span class="portrait-letter"></span>
+        <img alt="" width="56" height="56" hidden>
+      </span>
+      <div>
+        <div class="player-title">
+          <span class="player-name"></span>
+          <span class="champion-name"></span>
+        </div>
+        <p class="kda"></p>
+      </div>
+    </li>
+  </template>
+
+  <template id="match-card">
+    <button type="button" class="match-card" aria-pressed="false">
+      <span class="card-primary">
+        <strong class="card-result"></strong>
+        <span class="card-duration"></span>
+      </span>
+      <span class="card-mode"></span>
+    </button>
+  </template>
+</body>
+</html>

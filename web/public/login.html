@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1217">
+  <title>登录 · Rift Ledger</title>
+  <link rel="stylesheet" href="/home.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/login.js"></script>
+</head>
+<body class="login-page">
+  <header class="top-bar">
+    <div class="frame top-bar-inner"><a class="wordmark" href="/">Rift Ledger</a></div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="login-title">
+      <div class="stage" aria-hidden="true">
+        <div class="scene">
+          <img class="scene-art" src="/media/canyon-night.webp" alt="" width="1672" height="941" fetchpriority="high">
+        </div>
+      </div>
+      <div class="frame hero-inner">
+        <div class="report">
+          <h1 id="login-title">峡谷战绩簿</h1>
+          <form class="login-form" id="login-form" action="/api/session" method="post">
+            <label class="access-field" for="riot-id">
+              <span>游戏 ID</span>
+              <input id="riot-id" name="riotId" placeholder="游戏名#编号" autocomplete="off"
+                     spellcheck="false" autocapitalize="none" maxlength="80" required>
+            </label>
+            <label class="access-field" for="rift-password">
+              <span>站点密码</span>
+              <input id="rift-password" type="password" name="password"
+                     autocomplete="current-password" maxlength="256" required>
+            </label>
+            <button class="access-submit" type="submit">进入战绩簿</button>
+          </form>
+          <p id="login-status" class="access-status" role="status"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
