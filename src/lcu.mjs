@@ -35,22 +35,26 @@ function readLockfile(p) {
 }
 
 function fromProcess() {
-  if (process.platform !== 'win32') return null;
+  if (process.platform !== 'win32') return [];
   try {
-    const cmd =
-      '-NoProfile -Command "$p = Get-CimInstance Win32_Process -Filter \\"Name=\'LeagueClientUx.exe\'\\" | Select-Object -First 1; if ($p) { $p.CommandLine }"';
-    const line = execFileSync('powershell.exe', cmd, {
+    const command =
+      "Get-CimInstance Win32_Process -Filter 'Name = ''LeagueClientUx.exe''' | ForEach-Object { $_.CommandLine }";
+    const output = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], {
       encoding: 'utf8',
       timeout: 25_000,
       windowsHide: true,
-    }).trim();
-    if (!line) return null;
-    const port = /--app-port=(\d+)/.exec(line)?.[1];
-    const token = /--remoting-auth-token=([\w-]+)/.exec(line)?.[1];
-    if (!port || !token) return null;
-    return { port: Number(port), password: token, protocol: 'https', source: '客户端进程参数' };
+    });
+    const candidates = [];
+    for (const line of output.split(/\r?\n/)) {
+      const port = Number(/--app-port=(\d+)/.exec(line)?.[1]);
+      const token = /--remoting-auth-token=([\w-]+)/.exec(line)?.[1];
+      if (port > 0 && port <= 65535 && token) {
+        candidates.push({ port, password: token, protocol: 'https', source: '客户端进程参数' });
+      }
+    }
+    return candidates;
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -208,14 +212,16 @@ export async function connect({ lockfile, port, token, deep = false } = {}) {
   const candidates = [];
   const seen = new Set();
   const push = (c) => {
-    if (!c?.port || !c?.password || seen.has(c.port)) return;
-    seen.add(c.port);
+    if (!c?.port || !c?.password) return;
+    const key = c.protocol + ':' + c.port + ':' + c.password;
+    if (seen.has(key)) return;
+    seen.add(key);
     candidates.push(c);
   };
 
   if (port && token) push({ port: Number(port), password: token, protocol: 'https', source: '命令行参数' });
   if (lockfile) push(readLockfile(lockfile));
-  push(fromProcess());
+  for (const candidate of fromProcess()) push(candidate);
   push(fromLogs());
   push(scanKnown());
   if (deep) push(deepScan());
