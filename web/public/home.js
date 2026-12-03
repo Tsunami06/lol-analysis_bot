@@ -4,7 +4,7 @@ import {
 } from '/match-format.js';
 
 const elements = Object.fromEntries([
-  'hero', 'stage', 'scene', 'players', 'player-row', 'match-card', 'recent', 'match-list',
+  'hero', 'stage', 'scene', 'map-view-toggle', 'players', 'player-row', 'match-card', 'recent', 'match-list',
   'report-label', 'outcome', 'report-meta', 'mode', 'duration', 'side-text', 'more-players',
   'hero-feature', 'highlights', 'highlights-title', 'highlights-date', 'highlights-list',
   'status-copy', 'open-detail', 'open-history', 'retry', 'match-announcement',
@@ -174,8 +174,17 @@ function resetParallax() {
   scene.style.removeProperty('--drift-y');
 }
 
+const mapViewToggle = elements['map-view-toggle'];
+mapViewToggle.addEventListener('click', () => {
+  const graybox = stage.dataset.mapView !== 'graybox';
+  stage.dataset.mapView = graybox ? 'graybox' : 'artwork';
+  mapViewToggle.setAttribute('aria-pressed', String(graybox));
+  resetParallax();
+});
+mapViewToggle.hidden = false;
+
 hero.addEventListener('pointermove', event => {
-  if (reducedMotion.matches || !finePointer.matches || event.pointerType !== 'mouse') return;
+  if (stage.dataset.mapView === 'graybox' || reducedMotion.matches || !finePointer.matches || event.pointerType !== 'mouse') return;
   const bounds = hero.getBoundingClientRect();
   const x = (event.clientX - bounds.left) / bounds.width - .5;
   const y = (event.clientY - bounds.top) / bounds.height - .5;

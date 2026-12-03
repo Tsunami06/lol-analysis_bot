@@ -84,7 +84,7 @@ export function renderReplay(match, catalog) {
   void import('/replay-scene.js').then(async ({ createReplayScene }) => {
     try {
       scene = await createReplayScene({
-        viewport, events, choose: choosePlayers, portrait, playerLabel: label,
+        viewport, choose: choosePlayers, portrait, playerLabel: label,
         onFallback() {
           scene = undefined;
           updateMap();

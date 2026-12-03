@@ -160,6 +160,43 @@ button:focus-visible, a:focus-visible {
   height: 100%;
 }
 
+.scene-graybox,
+.stage[data-map-view="graybox"] :is(.scene-art:not(.scene-graybox), .nexus) {
+  display: none;
+}
+
+.stage[data-map-view="graybox"] .scene {
+  width: min(75%, calc(var(--stage-height) * 1.77));
+  top: 50%;
+  right: 0;
+  translate: 0 -50%;
+  transform: none;
+}
+
+.stage[data-map-view="graybox"] .scene-graybox { display: block; }
+
+.map-view-toggle {
+  position: absolute;
+  z-index: 2;
+  right: clamp(16px, 3vw, 64px);
+  bottom: 17px;
+  padding: 8px 12px;
+  color: #e1d8ca;
+  background: #11191fee;
+  border: 1px solid #78634c;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  font-size: .8125rem;
+}
+
+.map-view-toggle:hover,
+.map-view-toggle[aria-pressed="true"] {
+  background: #272117;
+  border-color: var(--gold);
+  color: #f6e4c8;
+}
+
 .nexus {
   position: absolute;
   display: block;
@@ -433,6 +470,13 @@ button:focus-visible, a:focus-visible {
     top: 39%;
     translate: 0 -39%;
   }
+
+  .stage[data-map-view="graybox"] .scene {
+    width: 100%;
+    translate: 0 -45%;
+  }
+
+  .map-view-toggle { top: 12px; right: 12px; bottom: auto; }
 
   .hero-inner { margin-top: -22px; padding-block: 0 21px; }
 
