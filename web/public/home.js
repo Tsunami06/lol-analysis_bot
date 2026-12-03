@@ -6,6 +6,7 @@ import {
 const elements = Object.fromEntries([
   'hero', 'stage', 'scene', 'players', 'player-row', 'match-card', 'recent', 'match-list',
   'report-label', 'outcome', 'report-meta', 'mode', 'duration', 'side-text', 'more-players',
+  'hero-feature', 'highlights', 'highlights-title', 'highlights-date', 'highlights-list',
   'status-copy', 'open-detail', 'open-history', 'retry', 'match-announcement',
 ].map(id => [id, document.getElementById(id)]));
 const { hero, stage, scene, players, recent, retry } = elements;
@@ -108,7 +109,46 @@ function renderMatches(matches, scope, catalog) {
   selectMatch(0, false);
 }
 
+async function loadHighlights() {
+  try {
+    const { matches, startedAt, lastNight, sample } = await getJson('/api/highlights');
+    if (!matches.length) return;
+    const title = sample ? '演示精选' : lastNight ? '昨晚精选' : '开黑精选';
+    const date = new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric',
+    }).format(startedAt);
+    function highlightCard(match) {
+      const card = document.createElement('a');
+      card.className = 'match-card highlight-card';
+      card.href = matchUrl(match, match.clip);
+      const mode = document.createElement('span');
+      mode.className = 'card-mode';
+      mode.textContent = queueLabel(match.queue) + ' · ' + matchDate(match.started_at);
+      const reason = document.createElement('strong');
+      reason.textContent = match.reason;
+      const link = document.createElement('span');
+      link.className = 'highlight-action';
+      link.textContent = '看这一波';
+      card.append(mode, reason, link);
+      return card;
+    }
+    const [featured, ...remaining] = matches;
+    const label = document.createElement('p');
+    label.className = 'hero-feature-label';
+    label.textContent = title + ' · ' + date;
+    elements['hero-feature'].replaceChildren(label, highlightCard(featured));
+    elements['hero-feature'].hidden = false;
+    elements['highlights-title'].textContent = '更多精选';
+    elements['highlights-date'].textContent = date;
+    elements['highlights-list'].replaceChildren(...remaining.map(highlightCard));
+    elements.highlights.hidden = !remaining.length;
+  } catch {
+    // The latest match remains available if highlights fail to load.
+  }
+}
+
 async function loadMatches() {
+  void loadHighlights();
   hero.dataset.state = 'loading';
   retry.hidden = true;
   elements['status-copy'].textContent = '正在读取战绩…';

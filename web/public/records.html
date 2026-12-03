@@ -6,6 +6,7 @@
   <title>战报 · Rift Ledger</title>
   <link rel="stylesheet" href="/home.css">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/replay.css">
   <script type="module" src="/records.js"></script>
 </head>
 <body>
@@ -23,6 +24,61 @@
   <main class="inner-layout">
     <h1 id="records-title">战报</h1>
     <p id="status" role="status">正在读取战绩…</p>
+    <section class="replay" id="replay" aria-labelledby="replay-title" hidden>
+      <div class="replay-heading">
+        <div>
+          <h2 id="replay-title">关键团战沙盘</h2>
+          <p id="replay-reason"></p>
+        </div>
+        <div class="replay-steps" id="replay-steps" aria-label="切换关键片段">
+          <button type="button" id="replay-previous">上一段</button>
+          <button type="button" id="replay-next">下一段</button>
+        </div>
+      </div>
+      <p id="replay-empty" hidden></p>
+      <div class="replay-workspace" id="replay-workspace">
+        <div class="replay-map-column">
+          <div class="map-toolbar">
+            <div class="replay-toggle" aria-label="沙盘范围">
+              <button type="button" id="replay-local" aria-pressed="true">局部</button>
+              <button type="button" id="replay-full" aria-pressed="false">全图</button>
+            </div>
+            <p class="map-legend"><span>蓝方</span><span>红方</span><span id="replay-viewer"></span></p>
+          </div>
+          <div class="map-viewport" id="map-viewport" aria-label="峡谷站位与事件落点">
+            <div class="map-world" id="map-world">
+              <img alt="" width="1672" height="941">
+              <div id="map-markers"></div>
+            </div>
+          </div>
+          <p class="map-caption" id="replay-snapshot"></p>
+          <div class="replay-events" id="replay-events" aria-label="查看站位、事件或后续"></div>
+        </div>
+        <aside class="replay-summary" aria-label="事件摘要">
+          <p class="replay-summary-meta" id="replay-summary-meta"></p>
+          <h3 id="replay-summary-title"></h3>
+          <div id="replay-summary-content"></div>
+          <div id="replay-player" class="replay-player" hidden></div>
+        </aside>
+      </div>
+      <div class="replay-clips" id="replay-clips" aria-label="本场关键片段"></div>
+      <div class="replay-annotation" id="replay-annotation" hidden>
+        <div id="replay-quote"></div>
+        <details id="replay-note-edit" hidden>
+          <summary>编辑队友视角</summary>
+          <form id="replay-note-form">
+            <label>队友署名<input name="author" maxlength="60" autocomplete="off"></label>
+            <label>说明<textarea name="text" maxlength="400" rows="3"></textarea></label>
+            <div class="replay-note-actions">
+              <button type="submit">保存视角</button>
+              <button type="button" id="replay-note-clear">删除视角</button>
+            </div>
+            <p id="replay-note-status" role="status"></p>
+          </form>
+        </details>
+      </div>
+      <p id="replay-announcement" class="visually-hidden" role="status"></p>
+    </section>
     <div class="table-scroll" id="record-results"></div>
   </main>
 </body>

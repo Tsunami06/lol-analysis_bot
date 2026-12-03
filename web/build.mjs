@@ -16,6 +16,10 @@ const files = [
   ['/home.js', 'home.js', 'text/javascript'],
   ['/records.js', 'records.js', 'text/javascript'],
   ['/match-format.js', 'match-format.js', 'text/javascript'],
+  ['/replay.js', 'replay.js', 'text/javascript'],
+  ['/replay-map.js', 'replay-map.js', 'text/javascript'],
+  ['/replay-portraits.js', 'replay-portraits.js', 'text/javascript'],
+  ['/replay.css', 'replay.css', 'text/css'],
   ['/champions.json', 'champions.json', 'application/json'],
   ['/style.css', 'style.css', 'text/css'],
   ['/home.css', 'home.css', 'text/css'],
@@ -27,8 +31,10 @@ const assets = Object.fromEntries(files.map(([url, file, mime]) => {
   const encoding = mime === 'image/webp' ? 'base64' : 'utf8';
   return [url, [fs.readFileSync('public/' + file, encoding), mime]];
 }));
-const worker = ['validate.js', 'matches.js', 'access.js', 'index.js']
+const demoFixtureSource = fs.readFileSync('demo/match.json', 'utf8');
+const worker = ['validate.js', 'matches.js', 'replay.js', 'access.js', 'index.js', 'demo.js']
   .map(file => fs.readFileSync('worker/' + file, 'utf8')).join('\n');
 
 fs.mkdirSync('dist/server', { recursive: true });
-fs.writeFileSync('dist/server/index.js', 'const assets = ' + JSON.stringify(assets) + ';\n' + worker);
+fs.writeFileSync('dist/server/index.js', 'const assets = ' + JSON.stringify(assets) + ';\n' +
+  'const demoFixture = ' + JSON.stringify(JSON.parse(demoFixtureSource)) + ';\n' + worker);

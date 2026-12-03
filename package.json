@@ -12,7 +12,7 @@
     "selftest": "node scripts/p0-lcu-spike.mjs --selftest",
     "probe": "node src/index.mjs probe",
     "story": "node src/index.mjs story",
-    "test": "node tests/story.test.mjs",
+    "test": "node --test tests/story.test.mjs tests/replay.test.mjs",
     "once": "node src/index.mjs once",
     "dry": "node src/index.mjs once --dry-run",
     "daemon": "node src/index.mjs daemon"

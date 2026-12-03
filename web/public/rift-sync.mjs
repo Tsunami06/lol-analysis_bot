@@ -5,6 +5,83 @@ const origin = '__RIFT_PUBLIC_ORIGIN__';
 const host = '127.0.0.1';
 const port = 17184;
 const count = 20;
+const replayQueues = new Set([400, 430, 440, 480, 490]);
+
+const monsters = {
+  BARON_NASHOR: 'baron', DRAGON: 'dragon', RIFTHERALD: 'herald',
+  HORDE: 'grubs', ATAKHAN: 'atakhan',
+  AIR_DRAGON: 'cloud', CHEMTECH_DRAGON: 'chemtech', EARTH_DRAGON: 'mountain',
+  ELDER_DRAGON: 'elder', FIRE_DRAGON: 'infernal', HEXTECH_DRAGON: 'hextech',
+  WATER_DRAGON: 'ocean',
+};
+
+function mapPosition(value) {
+  const { x, y } = value ?? {};
+  return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && x <= 15000 &&
+    y >= 0 && y <= 15000 && (x || y) ? { x, y } : null;
+}
+
+export function normalizeReplay(game, timeline, members) {
+  if (game.mapId !== 11 || !replayQueues.has(game.queueId) ||
+      !Array.isArray(timeline?.frames) || !timeline.frames.length) return null;
+  const participants = game.participants.map(p => ({
+    id: p.participantId, team: p.teamId, champion: p.championId,
+    ...(members.has(p.participantId) ? { member: members.get(p.participantId) } : {}),
+  })).sort((a, b) => a.id - b.id);
+  const teams = new Map(participants.map(p => [p.id, p.team]));
+  const actor = value => teams.has(value) ? value : null;
+  const timeIsValid = time => Number.isSafeInteger(time) && time >= 0;
+  const snapshots = new Map();
+  const events = [];
+  for (const frame of timeline.frames) {
+    if (timeIsValid(frame.timestamp)) {
+      const positions = [];
+      let gold = 0;
+      let completeGold = true;
+      for (const { id, team } of participants) {
+        const sample = frame.participantFrames?.[id];
+        const position = mapPosition(sample?.position);
+        if (position) positions.push({ id, ...position });
+        if (Number.isSafeInteger(sample?.totalGold) && sample.totalGold >= 0) {
+          gold += team === 100 ? sample.totalGold : -sample.totalGold;
+        } else {
+          completeGold = false;
+        }
+      }
+      if (positions.length || completeGold) {
+        snapshots.set(frame.timestamp, { time: frame.timestamp, positions, gold: completeGold ? gold : null });
+      }
+    }
+
+    for (const e of frame.events ?? []) {
+      if (!timeIsValid(e.timestamp)) continue;
+      const killer = actor(e.killerId);
+      const victim = actor(e.victimId);
+      let team = teams.get(killer) ?? null;
+      let kind;
+      if (e.type === 'ELITE_MONSTER_KILL') {
+        kind = Object.hasOwn(monsters, e.monsterSubType) ? monsters[e.monsterSubType] :
+          Object.hasOwn(monsters, e.monsterType) ? monsters[e.monsterType] : 'monster';
+        if (!team && [100, 200].includes(e.killerTeamId)) team = e.killerTeamId;
+      } else if (e.type === 'CHAMPION_KILL' && victim) {
+        kind = 'kill';
+      } else if (e.type === 'BUILDING_KILL' && ['TOWER_BUILDING', 'INHIBITOR_BUILDING'].includes(e.buildingType)) {
+        kind = e.buildingType === 'INHIBITOR_BUILDING' ? 'inhibitor' :
+          e.towerType === 'NEXUS_TURRET' ? 'nexusTower' : 'tower';
+        if ([100, 200].includes(e.teamId)) team = 300 - e.teamId;
+      }
+      if (!kind) continue;
+      const assists = [...new Set((e.assistingParticipantIds ?? []).filter(id => actor(id) && id !== killer && id !== victim))];
+      events.push({ time: e.timestamp, kind, team, killer, victim, assists, position: mapPosition(e.position) });
+    }
+  }
+  if (!events.length) return null;
+  return {
+    id: String(game.gameId), participants,
+    frames: [...snapshots.values()].sort((a, b) => a.time - b.time),
+    events: events.sort((a, b) => a.time - b.time),
+  };
+}
 
 function summonerKey(id) {
   return typeof id === 'string' ? id.split('#').map(part => part.trim()).join('#').toLowerCase() : '';
@@ -16,6 +93,7 @@ export async function collectSnapshot(lcu, config, roster, shard, progress, canc
   });
   const details = new Map();
   const players = [];
+  const membersByGame = new Map();
 
   for (const [index, member] of roster.entries()) {
     if (cancelled()) return null;
@@ -53,6 +131,11 @@ export async function collectSnapshot(lcu, config, roster, shard, progress, canc
               ![game.gameCreation, game.gameDuration, game.queueId, participant.championId,
                 stats.kills, stats.deaths, stats.assists].every(value => Number.isSafeInteger(value) && value >= 0) ||
               !game.gameCreation || !game.queueId) throw new Error();
+          if (game.mapId === 11 && replayQueues.has(game.queueId)) {
+            const members = membersByGame.get(game.gameId) ?? new Map();
+            members.set(participant.participantId, summonerKey(summoner));
+            membersByGame.set(game.gameId, members);
+          }
           player.matches.push({
             id: String(game.gameId), startedAt: game.gameCreation, duration: game.gameDuration,
             queue: game.queueId, champion: participant.championId, teamId: participant.teamId,
@@ -75,7 +158,26 @@ export async function collectSnapshot(lcu, config, roster, shard, progress, canc
     progress({ type: 'result', name: member.nickname, count: player.matches.length, skipped: player.skipped, issue });
   }
 
-  return { shard, players };
+  const snapshot = { shard, players };
+  progress({ type: 'snapshot', snapshot });
+  let unavailable = 0;
+  for (const [id, members] of membersByGame) {
+    if (cancelled()) return null;
+    const game = details.get(id);
+    const teammates = game.participants.filter(p => members.has(p.participantId));
+    if (![100, 200].some(team => teammates.filter(p => p.teamId === team).length >= 2)) continue;
+
+    progress({ type: 'timeline', id: String(id) });
+    try {
+      const timeline = await get('/lol-match-history/v1/game-timelines/' + id);
+      const replay = normalizeReplay(game, timeline, members);
+      if (replay) progress({ type: 'replay', replay });
+      else unavailable++;
+    } catch {
+      unavailable++;
+    }
+  }
+  return { unavailable };
 }
 
 export function serveSync(collect) {
@@ -113,8 +215,8 @@ export function serveSync(collect) {
       if (!res.destroyed) res.write(JSON.stringify(value) + '\n');
     };
     try {
-      const snapshot = await collect(send, () => res.destroyed);
-      if (snapshot) send({ type: 'snapshot', snapshot });
+      const summary = await collect(send, () => res.destroyed);
+      if (summary) send({ type: 'complete', unavailable: summary.unavailable });
     } catch {
       send({ type: 'error', message: '无法读取本机客户端。请确认游戏已登录，再在本地项目运行 npm run probe 检查配置。' });
     } finally {

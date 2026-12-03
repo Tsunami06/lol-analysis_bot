@@ -25,20 +25,26 @@ async function importFromAdmin(req, env) {
   return importSnapshot(req, env);
 }
 
-async function importSnapshot(req, env) {
-  if (req.method !== 'POST') return json({ error: '仅接受 POST' }, 405);
-  if (req.headers.get('content-type')?.split(';')[0] !== 'application/json') return json({ error: '需要 JSON' }, 415);
-  if (!req.body) return json({ error: '缺少请求体' }, 400);
+async function readImportJson(req, limit) {
+  if (req.method !== 'POST') return { error: json({ error: '仅接受 POST' }, 405) };
+  if (req.headers.get('content-type')?.split(';')[0] !== 'application/json') return { error: json({ error: '需要 JSON' }, 415) };
+  if (!req.body) return { error: json({ error: '缺少请求体' }, 400) };
   const chunks = [];
   let size = 0;
   for await (const chunk of req.body) {
     size += chunk.byteLength;
-    if (size > 2_000_000) return json({ error: '请求体过大' }, 413);
+    if (size > limit) return { error: json({ error: '请求体过大' }, 413) };
     chunks.push(chunk);
   }
   let data;
   try { data = await new Response(new Blob(chunks)).json(); }
-  catch { return json({ error: 'JSON 格式错误' }, 400); }
+  catch { return { error: json({ error: 'JSON 格式错误' }, 400) }; }
+  return { data };
+}
+
+async function importSnapshot(req, env) {
+  const { data, error } = await readImportJson(req, 2_000_000);
+  if (error) return error;
   if (!validateSnapshot(data)) return json({ error: '战绩数据格式错误' }, 400);
   const { shard, players } = data;
   const db = env.DB;
@@ -71,27 +77,31 @@ async function importSnapshot(req, env) {
 
 export default {
   async fetch(req, env) {
-    const { pathname, searchParams } = new URL(req.url);
+    const url = new URL(req.url);
+    const { pathname, searchParams } = url;
     try {
+      if (pathname.startsWith('/demo/')) return demoResponse(req, env, url);
       if (pathname === '/api/sync') return await upload(req, env);
       if (pathname === '/api/import') return await importFromAdmin(req, env);
+      if (pathname === '/api/import/replay') return await uploadReplay(req, env);
+      if (pathname === '/api/replay/note') return await saveReplayNote(req, env);
       if (pathname === '/api/session') return await startSession(req, env);
       if (pathname === '/logout') return endSession(req);
       if (pathname === '/api/visitors') return await visitorAccess(req, env);
       if (req.method !== 'GET') return json({ error: '仅接受 GET' }, 405);
 
       const protectedPage = privatePages.has(pathname);
-      let role;
+      let session;
       if (protectedPage || pathname.startsWith('/api/')) {
-        role = await activeRole(req, env);
-        if (!role) {
+        session = await activeSession(req, env);
+        if (!session) {
           if (protectedPage) {
             const next = returnPath(pathname + new URL(req.url).search);
             return redirectTo('/login?' + new URLSearchParams({ next }));
           }
           return json({ error: '请先输入游戏 ID 登录' }, 401);
         }
-        if (adminPages.has(pathname) && role !== 'admin') {
+        if (adminPages.has(pathname) && session.role !== 'admin') {
           return json({ error: '仅超级管理员可以访问该页面' }, 403);
         }
       }
@@ -117,6 +127,7 @@ export default {
         if (shared.length) return json({ scope: 'shared', matches: shared });
         return json({ scope: 'personal', matches: await readMatchList(env.DB, false, 3) });
       }
+      if (pathname === '/api/highlights') return json(await readHighlights(env.DB, session.riot));
       if (pathname === '/api/party') {
         return json({ matches: await readMatchList(env.DB, true, 25) });
       }
@@ -127,7 +138,11 @@ export default {
           return json({ error: '对局参数无效' }, 400);
         }
         const match = await readMatch(env.DB, shard, id);
-        return match ? json(match) : json({ error: '未找到这场对局' }, 404);
+        if (!match) return json({ error: '未找到这场对局' }, 404);
+        const replay = await readReplay(env.DB, shard, id, match.players, session);
+        return json({
+          ...match, players: match.players.map(({ player, ...result }) => result), replay,
+        });
       }
       if (Object.hasOwn(assets, pathname)) {
         const [body, mime] = assets[pathname];
@@ -140,14 +155,15 @@ export default {
           });
         }
         let content = body;
-        if (protectedPage) content = content.replace('<!-- account-menu -->', accountMenu(role));
+        if (protectedPage) content = content.replace('<!-- account-menu -->', accountMenu(session.role));
         if (pathname === '/rift-sync.mjs') {
           const helper = body.replace("'__RIFT_PUBLIC_ORIGIN__'", JSON.stringify(env.PUBLIC_ORIGIN));
           return new Response(helper, {
             headers: { ...headers, 'Content-Type': mime, 'Content-Disposition': 'attachment; filename="rift-sync.mjs"' },
           });
         }
-        const pageHeaders = adminPages.has(pathname) ? { ...headers, 'X-Frame-Options': 'DENY' } : headers;
+        const pageHeaders = { ...headers };
+        if (adminPages.has(pathname)) pageHeaders['X-Frame-Options'] = 'DENY';
         if (pathname === '/sync') {
           pageHeaders['Content-Security-Policy'] += "; connect-src 'self' http://127.0.0.1:17184";
         }

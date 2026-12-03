@@ -10,7 +10,7 @@ const sharedMatchFilter = `WHERE m.queue IN (${twoTeamQueues.join(',')}) AND EXI
 
 const matchPlayers = `
   SELECT m.shard, m.id, m.started_at, m.duration, m.queue, w.team_id AS winner_team,
-    p.nickname, r.champion, r.win, r.kills, r.deaths, r.assists
+    r.player, p.nickname, r.champion, r.win, r.kills, r.deaths, r.assists
   FROM selected AS m
   JOIN results AS r ON r.shard = m.shard AND r.match_id = m.id
   JOIN players AS p ON p.shard = r.shard AND p.player = r.player
@@ -22,12 +22,12 @@ function groupMatchRows(rows) {
   const matches = new Map();
   for (const row of rows) {
     const { shard, id, started_at, duration, queue, winner_team,
-      nickname, champion, win, kills, deaths, assists } = row;
+      player, nickname, champion, win, kills, deaths, assists } = row;
     const key = shard + '/' + id;
     if (!matches.has(key)) {
       matches.set(key, { shard, id, started_at, duration, queue, winner_team, players: [] });
     }
-    matches.get(key).players.push({ nickname, champion, win: win === 1, kills, deaths, assists });
+    matches.get(key).players.push({ player, nickname, champion, win: win === 1, kills, deaths, assists });
   }
   return [...matches.values()];
 }
@@ -50,7 +50,7 @@ async function readMatchList(db, shared, limit) {
       const losingPlayers = match.players.filter(player => !player.win);
       squad = winningPlayers.length >= losingPlayers.length ? winningPlayers : losingPlayers;
     }
-    return { ...match, players: squad, win: squad[0].win };
+    return { ...match, players: squad.map(({ player, ...result }) => result), win: squad[0].win };
   });
 }
 

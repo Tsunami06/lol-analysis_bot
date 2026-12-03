@@ -7,7 +7,15 @@ const date = new Intl.DateTimeFormat('zh-CN', {
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
 
+const demoRoot = /^\/demo\/[A-Za-z0-9_-]{43}(?=\/|$)/.exec(location.pathname)?.[0] ?? '';
+const awayView = demoRoot && new URLSearchParams(location.search).get('viewer') === 'absent';
+
 export async function getJson(url) {
+  if (demoRoot && url.startsWith('/api/')) {
+    const target = new URL(demoRoot + url, location.origin);
+    if (awayView) target.searchParams.set('viewer', 'absent');
+    url = target.pathname + target.search;
+  }
   const response = await fetch(url);
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
@@ -50,6 +58,9 @@ export function winnerSide(team) {
   return null;
 }
 
-export function matchUrl({ shard, id }) {
-  return '/match?' + new URLSearchParams({ shard, id });
+export function matchUrl({ shard, id }, clip) {
+  const params = new URLSearchParams({ shard, id });
+  if (clip) params.set('clip', clip);
+  if (awayView) params.set('viewer', 'absent');
+  return demoRoot + '/match?' + params;
 }
