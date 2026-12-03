@@ -1,3 +1,4 @@
+import { renderReplay } from '/replay.js';
 import {
   getJson, getChampionCatalog, matchDate, matchDuration, queueLabel, championLabel, kda,
   resultLabel, winnerSide, matchUrl,
@@ -48,6 +49,7 @@ async function showDetails() {
   renderTable(['已同步成员', '英雄', '结果', 'KDA'], match.players.map(player => [
     player.nickname, championLabel(catalog, player.champion), resultBadge(player.win), kda(player),
   ]));
+  renderReplay(match, catalog);
 }
 
 async function showParty() {

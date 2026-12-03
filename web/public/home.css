@@ -575,3 +575,32 @@ button:focus-visible, a:focus-visible {
   .top-bar nav > a[href="/"] { display: none; }
   .top-bar nav .account-menu { min-width: 32px; }
 }
+
+.highlights .recent-inner { align-items: start; }
+.highlights .match-list { align-items: stretch; }
+.highlights .recent-heading p { color: var(--muted); font-size: .875rem; }
+.highlight-card { gap: .4rem; padding-block: .8rem; }
+.highlight-action { color: var(--gold); font-size: .875rem; }
+
+@media (max-width: 650px) {
+  .highlights .match-list { grid-template-columns: 1fr; }
+}
+
+.hero-feature {
+  margin-top: .9rem;
+  width: min(100%, 23rem);
+}
+
+.hero-feature-label {
+  color: #e0c69f;
+  font-size: .9rem;
+  font-weight: 650;
+  margin-bottom: .35rem;
+}
+
+.hero-feature .highlight-card {
+  background: #18191ae8;
+  border-color: #806345;
+}
+
+.hero-feature .highlight-card:hover { border-color: #b8966a; }

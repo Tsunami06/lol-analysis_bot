@@ -22,7 +22,7 @@
   </header>
   <main class="inner-layout">
     <h1>战绩同步</h1>
-    <p class="access-intro">保持英雄联盟客户端已登录、同步助手正在运行。每次读取玩家配置中每人最近 20 局。</p>
+    <p class="access-intro">保持英雄联盟客户端已登录、同步助手正在运行。每次读取玩家配置中每人最近 20 局，并为同队的峡谷对局采集可用的时间线。</p>
     <button class="access-submit" id="start-sync" type="button">开始上传</button>
     <p class="access-status" id="sync-status" role="status"></p>
     <div class="table-scroll">
@@ -32,7 +32,7 @@
       </table>
     </div>
     <details class="access-intro">
-      <summary>首次设置同步助手</summary>
+      <summary>下载或更新同步助手</summary>
       <ol>
         <li><a href="/rift-sync.mjs" download>下载 Windows 同步助手</a>，放进 <code>lol-analysis_bot</code> 项目根目录。</li>
         <li>配置 <code>config/players.json</code>，登录同一大区的客户端。</li>

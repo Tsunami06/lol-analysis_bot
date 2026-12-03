@@ -48,6 +48,7 @@
           <a class="detail-link" id="open-detail" href="/history" hidden>查看对局详情</a>
           <a class="detail-link" id="open-history" href="/history" hidden>查看玩家战绩</a>
           <button class="detail-link" id="retry" type="button" hidden>重新读取</button>
+          <div class="hero-feature" id="hero-feature" hidden></div>
         </div>
       </div>
     </section>
@@ -58,6 +59,16 @@
           <h2 id="recent-title">最近对局</h2>
         </div>
         <div class="match-list" id="match-list" aria-label="选择对局"></div>
+      </div>
+    </section>
+
+    <section class="recent highlights" id="highlights" aria-labelledby="highlights-title" hidden>
+      <div class="frame recent-inner">
+        <div class="recent-heading">
+          <h2 id="highlights-title">昨晚精选</h2>
+          <p id="highlights-date"></p>
+        </div>
+        <div class="match-list" id="highlights-list"></div>
       </div>
     </section>
 

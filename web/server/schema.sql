@@ -31,3 +31,21 @@ CREATE TABLE IF NOT EXISTS access_visitors (
   password_hash TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS match_replays (
+  shard TEXT NOT NULL,
+  match_id TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  PRIMARY KEY (shard, match_id),
+  FOREIGN KEY (shard, match_id) REFERENCES matches (shard, id)
+);
+
+CREATE TABLE IF NOT EXISTS replay_notes (
+  shard TEXT NOT NULL,
+  match_id TEXT NOT NULL,
+  clip_id TEXT NOT NULL,
+  author TEXT NOT NULL,
+  note TEXT NOT NULL,
+  PRIMARY KEY (shard, match_id, clip_id),
+  FOREIGN KEY (shard, match_id) REFERENCES match_replays (shard, match_id)
+);

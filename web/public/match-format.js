@@ -50,6 +50,8 @@ export function winnerSide(team) {
   return null;
 }
 
-export function matchUrl({ shard, id }) {
-  return '/match?' + new URLSearchParams({ shard, id });
+export function matchUrl({ shard, id }, clip) {
+  const params = new URLSearchParams({ shard, id });
+  if (clip) params.set('clip', clip);
+  return '/match?' + params;
 }

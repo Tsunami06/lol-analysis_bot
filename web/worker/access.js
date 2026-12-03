@@ -57,7 +57,7 @@ async function newSession(secret, riotKey, role, binding) {
   return body + '.' + base64Url(new Uint8Array(signature));
 }
 
-async function activeRole(req, env) {
+async function activeSession(req, env) {
   if (!env.RIFT_SESSION_KEY) return null;
   const cookie = (req.headers.get('cookie') ?? '').split(';')
     .map(value => value.trim()).find(value => value.startsWith(sessionCookieName + '='));
@@ -76,11 +76,15 @@ async function activeRole(req, env) {
   }
   if (typeof session?.riot !== 'string' ||
       !Number.isSafeInteger(session.exp) || session.exp <= Math.floor(Date.now() / 1000)) return null;
-  if (session.role === 'admin' && session.riot === parseRiotId(env.RIFT_ADMIN_RIOT_ID)?.key) return 'admin';
+  if (session.role === 'admin' && session.riot === parseRiotId(env.RIFT_ADMIN_RIOT_ID)?.key) return { role: 'admin', riot: session.riot };
   if (session.role !== 'viewer') return null;
   const { results } = await env.DB.prepare('SELECT password_hash FROM access_visitors WHERE riot_key = ?')
     .bind(session.riot).all();
-  return results[0]?.password_hash.split(':')[0] === session.binding ? 'viewer' : null;
+  return results[0]?.password_hash.split(':')[0] === session.binding ? { role: 'viewer', riot: session.riot } : null;
+}
+
+async function activeRole(req, env) {
+  return (await activeSession(req, env))?.role ?? null;
 }
 
 function sameOrigin(req) {
