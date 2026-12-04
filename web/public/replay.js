@@ -9,6 +9,11 @@ const names = {
   kill: '击杀', tower: '防御塔', nexusTower: '门牙塔', inhibitor: '召唤水晶',
 };
 const portraitIndex = new Map(portraitIds.map((id, index) => [id, index]));
+const calibMode = new URLSearchParams(location.search).has('calib');
+const calibKinds = new Set([
+  'tower', 'nexusTower', 'inhibitor', 'baron', 'elder', 'herald', 'grubs', 'atakhan',
+  'dragon', 'cloud', 'chemtech', 'mountain', 'infernal', 'hextech', 'ocean',
+]);
 const structures = new Set(['tower', 'nexusTower', 'inhibitor']);
 const clock = time => matchDuration(Math.floor(time / 1000));
 const sideName = team => team === 100 ? '蓝方' : team === 200 ? '红方' : '';
@@ -68,9 +73,9 @@ export function renderReplay(match, catalog) {
   const quote = element('replay-quote');
   const requested = new URLSearchParams(location.search).get('clip');
   const viewport = element('map-viewport');
-  const fallbackMap = replayMap({
+  const drawMap = replayMap({
     viewport, world: element('map-world'), markers: element('map-markers'),
-    choose: choosePlayers, portrait, playerLabel: label,
+    choose: choosePlayers, chooseEvent: index => selectStep('event', index), portrait, playerLabel: label,
   });
   element('map-world').querySelector('img').src = artworkSrc;
 
@@ -79,22 +84,12 @@ export function renderReplay(match, catalog) {
   let eventIndex;
   let currentStep;
   let notePending = false;
-  let scene;
-  viewport.closest('.replay').classList.add('replay-interactive');
-  void import('/replay-scene.js').then(async ({ createReplayScene }) => {
-    try {
-      scene = await createReplayScene({
-        viewport, events, choose: choosePlayers, portrait, playerLabel: label,
-        onFallback() {
-          scene = undefined;
-          updateMap();
-        },
-      });
-      updateMap();
-    } catch (error) {
-      console.warn('无法启用三维地图', error);
-    }
-  }).catch(error => console.warn('无法加载三维地图', error));
+  const calibration = calibMode
+    ? events.filter(e => e.position && calibKinds.has(e.kind)).map(e => ({
+      position: e.position,
+      label: clock(e.time) + ' · ' + names[e.kind] + (e.team ? ' (' + sideName(e.team) + ')' : ''),
+    }))
+    : [];
 
   function portrait(player) {
     const fallback = catalog[player.champion]?.name?.slice(0, 1) ?? String(player.champion);
@@ -182,7 +177,47 @@ export function renderReplay(match, catalog) {
     summary.replaceChildren(...(rows.length ? rows.map(row => row.item) : [node('p', '这段之后暂无可展示的事件或经济快照。')]));
   }
 
-  function updateMap(reframe = false) {
+  function buildMarkers() {
+    const order = clip.primary;
+    let items = [];
+    if (currentStep === 'event') {
+      const k = order.indexOf(eventIndex);
+      if (k !== -1) {
+        items = order.slice(0, k + 1).map((index, n) => ({
+          index, order: n + 1, state: index === eventIndex ? 'current' : 'past',
+        }));
+      } else {
+        items = [
+          ...order.map((index, n) => ({ index, order: n + 1, state: 'past' })),
+          { index: eventIndex, order: null, state: 'current' },
+        ];
+      }
+    } else if (currentStep === 'after') {
+      items = [
+        ...order.map((index, n) => ({ index, order: n + 1, state: 'past' })),
+        ...clip.followUp.map(index => ({ index, order: null, state: 'after' })),
+      ];
+    }
+    return items.flatMap(item => {
+      const e = events[item.index];
+      if (!e?.position) return [];
+      return [{
+        ...item,
+        event: e,
+        label: clock(e.time) + ' ' + eventTitle(e),
+        victim: e.victim !== null ? byId.get(e.victim) : null,
+      }];
+    });
+  }
+
+  function buildFocusPoints() {
+    const indices = [...clip.primary];
+    if (currentStep === 'after') indices.push(...clip.followUp);
+    else if (currentStep === 'event' && !clip.primary.includes(eventIndex)) indices.push(eventIndex);
+    return indices.map(i => events[i]?.position).filter(Boolean);
+  }
+
+  function updateMap() {
     const event = currentStep === 'event' ? events[eventIndex] : null;
     const frame = currentStep === 'before' ? byTime.get(clip.before) :
       event ? frames.findLast(f => f.time < event.time && f.positions.length) : null;
@@ -192,10 +227,18 @@ export function renderReplay(match, catalog) {
       : currentStep === 'after' ? '后续按事件发生时间和经济采样时间排列' : '这段时间暂无站位快照';
     element('replay-local').setAttribute('aria-pressed', String(local));
     element('replay-full').setAttribute('aria-pressed', String(!local));
-    const view = { positions, event, local, reframe, active: byId, focused: highlighted,
-      eventLabel: event ? clock(event.time) + ' ' + eventTitle(event) : '' };
-    if (scene) scene.update(view);
-    else fallbackMap(view);
+    drawMap({
+      positions,
+      event,
+      local,
+      active: byId,
+      focused: highlighted,
+      eventLabel: event ? clock(event.time) + ' ' + eventTitle(event) : '',
+      markers: buildMarkers(),
+      focusPoints: buildFocusPoints(),
+      stale: currentStep !== 'before',
+      calibration,
+    });
   }
 
   function selectStep(step, index, focusTab = false) {

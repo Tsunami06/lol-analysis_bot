@@ -100,7 +100,28 @@
 
 .map-world > img { width: 100%; height: 100%; display: block; }
 
-.replay button.map-piece, .map-event {
+.map-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 300ms;
+  background: radial-gradient(circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    transparent calc(var(--spot-r, 140px) * .6),
+    #03060ab8 calc(var(--spot-r, 140px) * 1.25));
+}
+
+.map-spotlight[data-active="true"] { opacity: 1; }
+
+#map-markers {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.replay button.map-piece, .replay button.map-event {
   position: absolute;
   top: var(--map-y);
   left: var(--map-x);
@@ -114,6 +135,8 @@
   border-radius: 50%;
   font-size: .78rem;
   font-weight: 700;
+  pointer-events: auto;
+  cursor: pointer;
   box-shadow: 0 2px 8px #070a0cbd;
 }
 
@@ -124,16 +147,36 @@
   color: #f8eee1;
 }
 
+.replay button.map-piece::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  translate: -50% 0;
+  width: 70%;
+  height: 8px;
+  border-radius: 50%;
+  background: #000a;
+  filter: blur(2px);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.replay button.map-piece[data-stale="true"] {
+  opacity: .5;
+  border-style: dashed;
+}
+
 .replay button.map-piece[data-focused="true"] {
   outline: 2px solid #f6c777;
   outline-offset: 2px;
   z-index: 3;
 }
 
-.replay button.map-piece:focus-visible {
+.replay button.map-piece:focus-visible, .replay button.map-event:focus-visible {
   outline: 3px solid white;
   outline-offset: 2px;
-  z-index: 4;
+  z-index: 7;
 }
 
 .map-piece[data-team="mixed"] { box-shadow: -2px 0 #69c6ea, 2px 0 #ed8275; }
@@ -149,6 +192,7 @@
   place-items: center;
   border-radius: 50%;
   position: relative;
+  z-index: 1;
   background: #242d32;
   color: #f3dfbe;
 }
@@ -167,17 +211,138 @@
 }
 
 .map-piece .replay-portrait { width: 40px; }
-.map-event {
+
+.replay button.map-event {
   z-index: 5;
-  min-width: 34px;
-  min-height: 34px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
   border: 2px solid #f0c576;
   background: #251e19;
   color: #ffd48a;
+}
+
+.replay button.map-event .replay-portrait {
+  width: 34px;
+}
+
+.replay button.map-event[data-kind="kill"] {
+  color: #ffaf9e;
+  border-color: #e98b77;
+  background: #2b181b;
+  box-shadow: 0 0 14px #e98b7770, 0 2px 8px #070a0cbd;
+}
+
+.replay button.map-event[data-kind="building"] {
+  color: #bde0ed;
+  border-color: #9ccdce;
+  background: #182328;
+}
+
+.replay button.map-event[data-state="past"] {
+  opacity: .62;
+  filter: saturate(.6);
+}
+
+.replay button.map-event[data-state="current"] {
+  z-index: 6;
+}
+
+@keyframes map-pulse {
+  0% { transform: scale(1); opacity: .8; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+.replay button.map-event[data-state="current"]::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  animation: map-pulse 1.4s ease-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.map-event-glyph {
+  position: relative;
+  z-index: 1;
+  font-size: .74rem;
+  line-height: 1;
+}
+
+.map-event-x {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #3b1c20;
+  border: 1px solid #e98b77;
+  color: #ffd4cb;
+  font-size: .62rem;
+  font-weight: 800;
+  line-height: 1;
+  z-index: 2;
   pointer-events: none;
 }
-.map-event[data-kind="kill"] { color: #ffaf9e; border-color: #e98b77; }
-.map-event[data-kind="building"] { color: #bde0ed; border-color: #9ccdce; }
+
+.map-order {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e7bf86;
+  color: #161411;
+  font-size: .68rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 1px 4px #000b;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.map-tag {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  padding: .14rem .4rem;
+  border: 1px solid #d9b27583;
+  background: #181c20f2;
+  border-radius: .22rem;
+  color: #ffe1aa;
+  font-size: .72rem;
+  font-weight: 650;
+  pointer-events: none;
+  box-shadow: 0 2px 6px #000a;
+  z-index: 2;
+}
+
+.map-calib {
+  position: absolute;
+  top: var(--map-y);
+  left: var(--map-x);
+  translate: -50% -50%;
+  scale: calc(1 / var(--zoom, 1));
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid #5eead4;
+  background: #042f2e;
+  box-shadow: 0 0 6px #5eead4aa;
+  z-index: 7;
+  pointer-events: auto;
+}
 
 .map-caption {
   min-height: 2.6rem;
@@ -260,171 +425,18 @@
 
 .event-actors > summary { color: var(--muted); cursor: pointer; padding-block: .3rem; }
 
-.replay-interactive .map-3d-active {
-  aspect-ratio: 1.86;
-  background: #101b23;
+@media (prefers-reduced-motion: reduce) {
+  .map-world, .map-spotlight { transition: none; }
+  .replay button.map-event[data-state="current"]::before { animation: none; }
 }
 
-.map-3d-active > .map-world { display: none; }
-
-.replay-scene {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.replay-scene:focus-visible { outline: 2px solid var(--map-gold); outline-offset: -3px; }
-.replay-scene.is-dragging { cursor: grabbing; }
-.replay-scene > canvas { position: absolute; inset: 0; display: block; }
-.scene-overlay { position: absolute; inset: 0; pointer-events: none; }
-
-.scene-landmark, .scene-hero, .scene-pin {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  will-change: transform;
-}
-
-.scene-landmark {
-  border: 1px solid #a5c2cf47;
-  border-radius: .22rem;
-  padding: .14rem .40rem;
-  white-space: nowrap;
-  color: #ecf4f3;
-  background: #10222ce0;
-  font-size: .75rem;
-  font-weight: 650;
-  letter-spacing: .055em;
-}
-.scene-landmark[data-side="blue"] { color: #b7e3fb; }
-.scene-landmark[data-side="red"] { color: #ffbdb0; }
-.scene-landmark[data-side="objective"] { color: #edd3a2; }
-
-.replay button.scene-hero {
-  z-index: 2;
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 2px solid #b9c9cf;
-  border-radius: 50%;
-  background: #15262e;
-  color: #faf5e9;
-  box-shadow: 0 2px 6px #02070bf0;
-  pointer-events: auto;
-  font-size: .75rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.replay button.scene-hero[data-team="100"] { border-color: #81d9ff; }
-.replay button.scene-hero[data-team="200"] { border-color: #ff9a89; }
-.replay button.scene-hero[data-team="mixed"] {
-  border-color: #98d3e7 #ff9d8c #ff9d8c #98d3e7;
-}
-.replay button.scene-hero[data-focused="true"] { outline: 2px solid #ffcd80; outline-offset: 2px; }
-.replay button.scene-hero:focus-visible { outline: 3px solid #fffff5; outline-offset: 3px; z-index: 4; }
-.scene-hero .replay-portrait { width: 34px; }
-
-.scene-pin {
-  z-index: 5;
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  translate: 0 -15px;
-  gap: 2px;
-  color: #ffe1aa;
-  pointer-events: none;
-}
-.scene-pin[hidden] { display: none; }
-.scene-pin-icon {
-  display: grid;
-  place-items: center;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  background: #231c13;
-  width: 24px;
-  height: 24px;
-  font-size: .95rem;
-  box-shadow: 0 0 12px #e3ac6270;
-}
-.scene-pin-text {
-  padding: .12rem .34rem;
-  border: 1px solid #d9b27583;
-  background: #181c20f0;
-  border-radius: .2rem;
-  font-weight: 650;
-  white-space: nowrap;
-  font-size: .72rem;
-}
-.scene-pin[data-kind="kill"] { color: #ffb9a9; }
-.scene-pin[data-kind="kill"] .scene-pin-icon { background: #3b2023; box-shadow: 0 0 12px #ff7b6469; }
-.scene-pin[data-kind="tower"], .scene-pin[data-kind="nexusTower"] { color: #c0e7f5; }
-
-.scene-controls {
-  position: absolute;
-  inset: auto .65rem .65rem auto;
-  z-index: 6;
-  display: flex;
-  align-items: stretch;
-  overflow: hidden;
-  border: 1px solid #52636b;
-  border-radius: .3rem;
-  box-shadow: 0 3px 8px #081118bc;
-  background: #152129f5;
-  cursor: default;
-}
-.replay button.scene-control {
-  min-width: 38px;
-  min-height: 38px;
-  padding: 0 .45rem;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #e9f0ef;
-  font-weight: 650;
-  font-size: .82rem;
-  cursor: pointer;
-}
-.replay button.scene-control:hover:not(:disabled) { background: #273b43; color: #ffdb9b; }
-.replay button.scene-control:last-child { border-inline-start: 1px solid #52636b; padding-inline: .65rem; }
-.scene-scale {
-  display: grid;
-  place-items: center;
-  min-width: 30px;
-  font-variant-numeric: tabular-nums;
-  color: #e1c196;
-  font-size: .78rem;
-}
-.scene-modes {
-  inset: .65rem auto auto .65rem;
-  border-color: #ad91667d;
-  background: #121c22ef;
-}
-.replay .scene-modes button.scene-control { min-height: 35px; padding-inline: .65rem; }
-.replay .scene-modes button.scene-control[aria-pressed="true"] {
-  background: #342b20;
-  color: #f9d79d;
-}
-.replay-scene[data-view="artwork"] .scene-controls {
-  border-color: #a68a607d;
-}
-.replay-scene[data-view="artwork"] .scene-landmark {
-  border-color: #c3a47466;
-  background: #131a1eea;
-}
-.replay-interactive .map-caption { color: #dbd0c0; }
 @media (max-width: 620px) {
-  .replay-interactive .map-3d-active { aspect-ratio: 1.34; }
-  .replay button.scene-hero { width: 36px; height: 36px; min-height: 36px; }
-  .scene-hero .replay-portrait { width: 30px; }
-  .scene-controls { inset: auto .45rem .45rem auto; }
-  .scene-modes { inset: .45rem auto auto .45rem; }
-  .replay button.scene-control { min-height: 43px; min-width: 39px; }
-  .replay .scene-modes button.scene-control { min-height: 38px; }
+  .replay button.map-piece, .replay button.map-event {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+  }
+  .map-piece .replay-portrait, .replay button.map-event .replay-portrait { width: 30px; }
+  .replay button.map-event:not([data-state="current"]) .map-tag { display: none; }
 }
