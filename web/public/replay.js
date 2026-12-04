@@ -1,5 +1,5 @@
 import { championLabel, matchDuration } from '/match-format.js';
-import { mapRegion, replayMap } from '/replay-map.js';
+import { artworkSrc, mapRegion, replayMap } from '/replay-map.js';
 import { portraitIds, portraitColumns, portraitRows } from '/replay-portraits.js';
 
 const names = {
@@ -72,7 +72,7 @@ export function renderReplay(match, catalog) {
     viewport, world: element('map-world'), markers: element('map-markers'),
     choose: choosePlayers, portrait, playerLabel: label,
   });
-  element('map-world').querySelector('img').src = '/media/canyon-night.webp';
+  element('map-world').querySelector('img').src = artworkSrc;
 
   let clip;
   let local = true;
@@ -84,7 +84,7 @@ export function renderReplay(match, catalog) {
   void import('/replay-scene.js').then(async ({ createReplayScene }) => {
     try {
       scene = await createReplayScene({
-        viewport, choose: choosePlayers, portrait, playerLabel: label,
+        viewport, events, choose: choosePlayers, portrait, playerLabel: label,
         onFallback() {
           scene = undefined;
           updateMap();

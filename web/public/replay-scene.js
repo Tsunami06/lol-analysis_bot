@@ -1,6 +1,6 @@
 import * as THREE from '/vendor/three.module.min.js';
-import { terrain, terrainView, worldPosition } from '/replay-terrain.js';
-import { project as artworkProjection } from '/replay-map.js';
+import { terrain, worldPosition } from '/replay-terrain.js';
+import { artworkSrc, project as artworkProjection } from '/replay-map.js';
 
 const clamp = THREE.MathUtils.clamp;
 const lerp = THREE.MathUtils.lerp;
@@ -8,6 +8,8 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const minScale = .84;
 const artworkSize = { width: 167.2, height: 94.1 };
 const artworkBounds = { left: -53.2, right: 82.6, top: -40.1, bottom: 33.8 };
+const mapCorners = [-75, 75].flatMap(x => [-75, 75].flatMap(z =>
+  [-7, 6].map(y => new THREE.Vector3(x, y, z))));
 const artworkCorners = [artworkBounds.left, artworkBounds.right].flatMap(x =>
   [artworkBounds.top, artworkBounds.bottom].map(z => new THREE.Vector3(x, 0, z)));
 const kinds = {
@@ -45,21 +47,21 @@ function artworkMode(texture) {
   };
 }
 
-export async function createReplayScene({ viewport, choose, portrait, playerLabel, onFallback }) {
+export async function createReplayScene({ viewport, events, choose, portrait, playerLabel, onFallback }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
   renderer.domElement.setAttribute('aria-hidden', 'true');
-  const texture = await new THREE.TextureLoader().loadAsync('/media/canyon-night.webp').catch(() => null);
+  const texture = await new THREE.TextureLoader().loadAsync(artworkSrc).catch(() => null);
   const artwork = texture ? artworkMode(texture) : null;
   const model = {
-    id: 'terrain', corners: terrainView.corners, maxScale: 6, center: { x: 0, z: 0 },
-    up: new THREE.Vector3(0, 1, 0), offset: terrainView.offset,
+    id: 'terrain', corners: mapCorners, maxScale: 6, center: { x: 0, z: 0 },
+    up: new THREE.Vector3(0, 1, 0), offset: new THREE.Vector3(72, 171, 186),
     bounds: { left: -76, right: 76, top: -76, bottom: 76 },
     point: worldPosition,
-    scene: artwork ? null : terrain(),
+    scene: artwork ? null : terrain(events),
   };
   let mode = artwork ?? model;
   const camera = new THREE.OrthographicCamera(-90, 90, 90, -90, 1, 620);
@@ -184,7 +186,7 @@ export async function createReplayScene({ viewport, choose, portrait, playerLabe
       horizontal = Math.max(horizontal, Math.abs(temp.x));
       vertical = Math.max(vertical, Math.abs(temp.y));
     }
-    const margin = mode === artwork ? .95 : terrainView.margin;
+    const margin = mode === artwork ? .95 : .88;
     fitZoom = Math.min(margin / horizontal, margin / vertical);
     renderer.setSize(width, height);
     invalidate();
@@ -227,7 +229,7 @@ export async function createReplayScene({ viewport, choose, portrait, playerLabe
   function selectMode(next) {
     if (next === mode) return;
     stop();
-    if (!next.scene) next.scene = terrain();
+    if (!next.scene) next.scene = terrain(events);
     mode = next;
     surface.dataset.view = mode.id;
     mode.scene.add(focusRing);

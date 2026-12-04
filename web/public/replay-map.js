@@ -1,13 +1,15 @@
-// Calibration points on canyon-night.webp, from the southern to the northern edge.
-// The landscape is stylized, so the anchors describe regions rather than paths.
-const gridX = [0, 5000, 7500, 10000, 15000];
-const gridY = [0, 4000, 7500, 10500, 15000];
+export const artworkSrc = '/media/canyon-night-v2.webp';
+
+// Approximate image calibration for the bases, lanes and river.
+// The two pit floors and the mid-lane ford have their own grid anchors.
+const gridX = [0, 5007, 7500, 9866, 15000];
+const gridY = [0, 4414, 7500, 10471, 15000];
 const anchors = [
-  [[460, 650], [780, 720], [1030, 686], [1260, 648], [1580, 578]],
-  [[470, 500], [722, 562], [986, 515], [1335, 425], [1585, 444]],
-  [[545, 355], [797, 434], [1025, 376], [1280, 304], [1540, 318]],
-  [[653, 260], [847, 340], [1030, 263], [1200, 200], [1550, 245]],
-  [[810, 190], [1000, 140], [1200, 121], [1375, 108], [1543, 112]],
+  [[455, 665], [785, 695], [1050, 665], [1270, 646], [1510, 595]],
+  [[519, 495], [748, 574], [1030, 555], [1332, 443], [1540, 492]],
+  [[544, 376], [786, 489], [1015, 438], [1235, 364], [1590, 367]],
+  [[598, 270], [842, 326], [1000, 302], [1224, 315], [1555, 265]],
+  [[645, 192], [885, 149], [1085, 128], [1280, 136], [1595, 120]],
 ];
 const width = 1672;
 const height = 941;
