@@ -1,18 +1,18 @@
-export const artworkSrc = '/media/canyon-night-v2.webp';
+export const artworkSrc = '/media/canyon-tactical.webp';
 
-// Approximate image calibration for the bases, lanes and river.
+// Image calibration for the near-top-down tactical canyon map (1200x896).
 // The two pit floors and the mid-lane ford have their own grid anchors.
 const gridX = [0, 5007, 7500, 9866, 15000];
 const gridY = [0, 4414, 7500, 10471, 15000];
 const anchors = [
-  [[455, 665], [785, 695], [1050, 665], [1270, 646], [1510, 595]],
-  [[519, 495], [748, 574], [1030, 555], [1332, 443], [1540, 492]],
-  [[544, 376], [786, 489], [1015, 438], [1235, 364], [1590, 367]],
-  [[598, 270], [842, 326], [1000, 302], [1224, 315], [1555, 265]],
-  [[645, 192], [885, 149], [1085, 128], [1280, 136], [1595, 120]],
+  [[70, 810], [450, 815], [620, 792], [800, 778], [1165, 780]],
+  [[25, 555], [370, 588], [625, 565], [895, 500], [1135, 675]],
+  [[25, 415], [395, 490], [575, 485], [770, 400], [1200, 505]],
+  [[65, 225], [385, 290], [565, 345], [775, 330], [1175, 340]],
+  [[55, 50], [455, 38], [625, 38], [820, 60], [1150, 55]],
 ];
-const width = 1672;
-const height = 941;
+const width = 1200;
+const height = 896;
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const lerp = (a, b, fraction) => a + (b - a) * fraction;
 
@@ -101,10 +101,9 @@ export function replayMap({ viewport, world, markers, choose, chooseEvent, portr
       bw = Math.max(maxX - minX, 0.05);
       bh = Math.max(maxY - minY, 0.05);
     }
-    const scale = local ? clamp(Math.min(0.55 / bw, 0.55 / bh), 1.35, 2.2) : 1.03;
-    const alignX = local ? 0.5 : 0.56;
-    const x = clamp(alignX - center[0] * scale, 1 - scale, 0);
-    const y = clamp(0.5 - center[1] * scale, 1 - scale, 0);
+    const scale = local ? clamp(Math.min(0.55 / bw, 0.55 / bh), 1.35, 2.35) : 1;
+    const x = local ? clamp(0.5 - center[0] * scale, 1 - scale, 0) : 0;
+    const y = local ? clamp(0.5 - center[1] * scale, 1 - scale, 0) : 0;
     world.style.setProperty('--zoom', scale);
     world.style.setProperty('--pan-x', x * 100 + '%');
     world.style.setProperty('--pan-y', y * 100 + '%');
