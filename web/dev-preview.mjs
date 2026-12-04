@@ -45,8 +45,24 @@ const server = http.createServer((req, res) => {
     res.end();
     return;
   }
+  if (pathname === '/home') {
+    sendFile(res, publicDir, 'index.html');
+    return;
+  }
   if (pathname === '/match') {
     sendFile(res, publicDir, 'records.html');
+    return;
+  }
+  if (pathname === '/api/recent') {
+    send(res, 200, 'application/json; charset=utf-8', JSON.stringify({ scope: 'shared', matches: [match] }));
+    return;
+  }
+  if (pathname === '/api/highlights') {
+    send(res, 200, 'application/json; charset=utf-8', JSON.stringify({
+      startedAt: match.started_at,
+      sample: true,
+      matches: [{ ...match, clip: clips[0].id, reason: clips[0].reason }],
+    }));
     return;
   }
   if (pathname === '/api/match') {

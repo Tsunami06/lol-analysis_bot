@@ -222,9 +222,10 @@ export function renderReplay(match, catalog) {
     const frame = currentStep === 'before' ? byTime.get(clip.before) :
       event ? frames.findLast(f => f.time < event.time && f.positions.length) : null;
     const positions = frame?.positions ?? [];
-    element('replay-snapshot').textContent = positions.length
+    element('replay-snapshot').textContent = (positions.length
       ? clock(frame.time) + ' 站位快照 · ' + positions.length + ' 人 · 片区为近似位置'
-      : currentStep === 'after' ? '后续按事件发生时间和经济采样时间排列' : '这段时间暂无站位快照';
+      : currentStep === 'after' ? '后续按事件发生时间和经济采样时间排列' : '这段时间暂无站位快照') +
+      ' · 底图为标准基础峡谷，未还原当局元素地形与实时野怪状态';
     element('replay-local').setAttribute('aria-pressed', String(local));
     element('replay-full').setAttribute('aria-pressed', String(!local));
     drawMap({

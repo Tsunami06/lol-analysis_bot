@@ -172,14 +172,14 @@ button:focus-visible, a:focus-visible {
 }
 
 .nexus-blue {
-  left: 32.5%;
-  top: 63.5%;
+  left: 42.5%;
+  top: 76.5%;
   --light: 73 203 252;
 }
 
 .nexus-red {
-  left: 90%;
-  top: 13.4%;
+  left: 89.6%;
+  top: 14.5%;
   --light: 248 98 71;
 }
 
